@@ -15,7 +15,7 @@ This document records decisions for the migration in `SPRING_AUTHORIZATION_SERVE
 - Registration remains `POST /api/register`, with the public OAuth client ID in the existing `client_id` header. Only public clients explicitly allowed to register users may be used. The ID is not a credential. A successful registration returns HTTP 201 and a JSON user ID, not an access token; the app then starts browser-based login.
 - Spring owns `/oauth2/authorize`, `/oauth2/token`, token introspection, and JWKS. The custom `/api/token` endpoint and password grant are retired.
 - Flutter sends its user access token to its application's Spring backend. User tokens must carry audiences identifying both AuthVault's user API and the intended backend API, with the backend mapping configured per app rather than hard-coded. Each backend must validate its intended audience.
-- The backend authenticates to OAuth token introspection to check a user token and its scopes. Introspection must not reveal or validate tokens for a different application, and must enforce the intended backend audience. Backend access tokens used for AuthVault APIs have a distinct AuthVault API audience.
+- The backend authenticates to OAuth token introspection to check a user token and its scopes. Introspection must not reveal or validate tokens for a different application, and must enforce the intended backend audience. Client-credentials access tokens use `auth.vault` as their AuthVault API audience.
 - `GET /api/user` remains a user-token endpoint; `POST /api/user` remains a backend-token endpoint requiring `userinfo`. The bulk lookup is limited to the caller's application. AuthVault must also validate the intended audience of tokens it accepts.
 
 ## Browser and operational boundaries

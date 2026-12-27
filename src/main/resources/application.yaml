@@ -14,7 +14,7 @@ spring:
     driver-class-name: org.postgresql.Driver
 authvault:
   issuer: ${AUTHVAULT_ISSUER}
-  api-audience: ${AUTHVAULT_API_AUDIENCE}
+  api-audience: auth.vault
 jwt:
   private.key: classpath:/private_key.pem
   public.key: classpath:/public.pub
