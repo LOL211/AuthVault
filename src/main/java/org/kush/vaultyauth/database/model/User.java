@@ -9,7 +9,7 @@ import java.util.UUID;
 @Entity
 @Data
 @Builder
-@Table(name = "users")
+@Table(name = "users", uniqueConstraints = @UniqueConstraint(name = "uc_users_client_email", columnNames = {"client_id", "email"}))
 @NoArgsConstructor
 @AllArgsConstructor
 public class User
@@ -22,7 +22,8 @@ public class User
     @NotBlank
     private String username;
 
-    @Column(unique = true)
+    @Column(nullable = false)
+    @NotBlank
     private String email;
 
     @Column

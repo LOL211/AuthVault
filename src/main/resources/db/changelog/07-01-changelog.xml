@@ -43,7 +43,9 @@
                 <constraints nullable="false" primaryKey="true" primaryKeyName="pk_users"/>
             </column>
             <column name="username" type="VARCHAR(255)"/>
-            <column name="email" type="VARCHAR(255)"/>
+            <column name="email" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
             <column name="password" type="VARCHAR(255)"/>
             <column name="client_id" type="UUID">
                 <constraints nullable="false"/>
@@ -54,7 +56,7 @@
         <addUniqueConstraint columnNames="client_name" constraintName="uc_client_clientname" tableName="client"/>
     </changeSet>
     <changeSet id="1765120537632-5" author="kbanb">
-        <addUniqueConstraint columnNames="email" constraintName="uc_users_email" tableName="users"/>
+        <addUniqueConstraint columnNames="client_id, email" constraintName="uc_users_client_email" tableName="users"/>
     </changeSet>
     <changeSet id="1765120537632-6" author="kbanb">
         <addUniqueConstraint columnNames="username" constraintName="uc_users_username" tableName="users"/>

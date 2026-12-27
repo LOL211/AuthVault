@@ -17,7 +17,12 @@ public class Client
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "client_scopes", joinColumns = @JoinColumn(name = "client_id"))
     @Column(name = "scope")
-    private Set<String> scopes;
+    private Set<String> clientScopes;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "client_user_scopes", joinColumns = @JoinColumn(name = "client_id"))
+    @Column(name = "scope")
+    private Set<String> userScopes;
 
     @Column
     private String clientSecret;

@@ -20,10 +20,11 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping
+    @PreAuthorize("authentication instanceof T(org.kush.vaultyauth.config.UserToken)")
     public ResponseEntity<UserInfoResponse> getUserInfo(Authentication authentication)
     {
-        var clientId = (UUID) authentication.getPrincipal();
-        User u = userService.getUser(clientId);
+        var userId = (UUID) authentication.getPrincipal();
+        User u = userService.getUser(userId);
         if (u == null)
             throw new IllegalArgumentException("Invalid user id!");
 
@@ -32,8 +33,8 @@ public class UserController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyAuthority('userinfo')")
-    public ResponseEntity<Map<UUID, String>> createUser(@RequestBody List<UUID> userIds)
+    @PreAuthorize("authentication instanceof T(org.kush.vaultyauth.config.ClientToken) and hasAuthority('userinfo')")
+    public ResponseEntity<Map<UUID, String>> searchUsers(@RequestBody List<UUID> userIds)
     {
         return ResponseEntity.ok(userService.getUsers(userIds));
     }

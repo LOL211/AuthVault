@@ -2,6 +2,7 @@ package org.kush.vaultyauth.controller.token;
 
 import io.micrometer.common.util.StringUtils;
 import lombok.RequiredArgsConstructor;
+import org.kush.vaultyauth.config.TokenPolicy;
 import org.kush.vaultyauth.controller.dto.OAuthTokenResponse;
 import org.kush.vaultyauth.controller.exception.OAuth2Errors;
 import org.kush.vaultyauth.controller.exception.OAuthException;
@@ -41,19 +42,13 @@ public class LoginService
             throw new RuntimeException("Invalid password");
         }
 
-        var now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer(appName)
-                .subject(user.getId().toString())
-                .claim("scope", user.getClient().getScopes())
-                .issuedAt(now)
-                .expiresAt(now.plusSeconds(expiryInSeconds))
-                .build();
+        JwtClaimsSet claims = buildToken(user.getId().toString(), TokenPolicy.USER,
+                TokenPolicy.userScopes(user.getClient().getUserScopes()));
 
         return jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
     }
 
-    public OAuthTokenResponse generateToken(Map<String, String> inputMap, String authorizationHeader) throws OAuthException {
+    public OAuthTokenResponse generateToken(Map<String, String> inputMap, String authorizationHeader, String clientId) throws OAuthException {
         String authType = inputMap.getOrDefault("grant_type", null);
 
         if (authType == null)
@@ -63,7 +58,7 @@ public class LoginService
 
         var claims = switch (authType) {
             case "client_credentials" -> clientCredentialFlow(authorizationHeader);
-            case "password" -> passwordFLow(inputMap);
+            case "password" -> passwordFLow(inputMap, clientId);
             default -> throw  new OAuthException(OAuth2Errors.unsupported_grant_type);
         };
 
@@ -88,33 +83,43 @@ public class LoginService
         {
             throw new OAuthException(OAuth2Errors.invalid_client);
         }
-        return buildToken(clientId, client.getScopes());
+        return buildToken(clientId, TokenPolicy.CLIENT, client.getClientScopes());
     }
 
-    private JwtClaimsSet passwordFLow(Map<String, String> inputMap) throws OAuthException {
+    private JwtClaimsSet passwordFLow(Map<String, String> inputMap, String clientId) throws OAuthException {
         var userName = inputMap.getOrDefault("username", null);
         var password = inputMap.getOrDefault("password", null);
 
-        if (userName == null || password == null)
+        if (userName == null || password == null || StringUtils.isBlank(clientId))
             throw new OAuthException(OAuth2Errors.invalid_request);
 
-        User user = userRepository.findByEmail(userName).orElseThrow(() -> new OAuthException(OAuth2Errors.invalid_client));
+        UUID clientUuid;
+        try {
+            clientUuid = UUID.fromString(clientId);
+        } catch (IllegalArgumentException ex) {
+            throw new OAuthException(OAuth2Errors.invalid_request);
+        }
 
-        var client = clientRepository.findById(user.getClient().getClientId());
+        Client client = clientRepository.findById(clientUuid)
+                .orElseThrow(() -> new OAuthException(OAuth2Errors.invalid_client));
+
+        User user = userRepository.findByClientAndEmail(client, userName)
+                .orElseThrow(() -> new OAuthException(OAuth2Errors.invalid_client));
 
         if (!passwordEncoder.matches(password, user.getPassword()))
         {
             throw new OAuthException(OAuth2Errors.invalid_client);
         }
 
-        return buildToken(String.valueOf(user.getId()), client.get().getScopes());
+        return buildToken(String.valueOf(user.getId()), TokenPolicy.USER, TokenPolicy.userScopes(user.getClient().getUserScopes()));
     }
 
-    private JwtClaimsSet buildToken(String clientId, Set<String> scopes) throws OAuthException {
+    private JwtClaimsSet buildToken(String subject, String principalType, Set<String> scopes) {
         var now = Instant.now();
         return JwtClaimsSet.builder()
                 .issuer(appName)
-                .subject(clientId)
+                .subject(subject)
+                .claim(TokenPolicy.PRINCIPAL_TYPE_CLAIM, principalType)
                 .claim("scope", scopes)
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(expiryInSeconds))

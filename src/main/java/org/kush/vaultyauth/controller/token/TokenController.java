@@ -21,7 +21,9 @@ public class TokenController
     private final LoginService loginService;
 
     @PostMapping
-    public ResponseEntity<OAuthTokenResponse> createToken(@RequestBody String info, @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) throws Exception {
+    public ResponseEntity<OAuthTokenResponse> createToken(@RequestBody String info,
+                                                         @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
+                                                         @RequestHeader(value = "client_id", required = false) String clientId) throws Exception {
 
         if (StringUtils.isBlank(info))
         {
@@ -36,6 +38,6 @@ public class TokenController
           inputMap.put(keyValue[0], keyValue[1]);
         });
 
-        return ResponseEntity.ok(loginService.generateToken(inputMap, authorizationHeader));
+        return ResponseEntity.ok(loginService.generateToken(inputMap, authorizationHeader, clientId));
     }
 }
