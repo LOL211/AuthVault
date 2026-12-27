@@ -3,10 +3,9 @@ package org.kush.vaultyauth.config;
 import lombok.Getter;
 import org.kush.vaultyauth.database.model.ClientDto;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import javax.security.auth.Subject;
-import java.util.stream.Collectors;
+import java.util.Collections;
 
 public class ClientIdToken extends AbstractAuthenticationToken
 {
@@ -15,7 +14,7 @@ public class ClientIdToken extends AbstractAuthenticationToken
 
     public ClientIdToken(ClientDto client)
     {
-        super(client.scopes().stream().map(SimpleGrantedAuthority::new).collect(Collectors.toSet()));
+        super(Collections.emptyList());
         this.clientDto = client;
         setAuthenticated(true);
     }

@@ -17,6 +17,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -53,25 +55,38 @@ public class TokenFilter extends OncePerRequestFilter
             return;
         }
 
-        User user = userRepository.findByIdWithClient(UUID.fromString(decodedToken.getSubject())).orElse(null);
-
-        if (user != null) {
-            SecurityContextHolder.getContext().setAuthentication(new UserToken(user.getId(), user.getClient().getScopes()));
-            filterChain.doFilter(request, response);
+        String principalType = decodedToken.getClaimAsString(TokenPolicy.PRINCIPAL_TYPE_CLAIM);
+        List<String> tokenScopes = decodedToken.getClaimAsStringList("scope");
+        if (tokenScopes == null) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.getWriter().write("Token scopes are missing");
             return;
         }
 
-        Client client = clientRepository.findById(UUID.fromString(decodedToken.getSubject())).orElse(null);
+        UUID subject = UUID.fromString(decodedToken.getSubject());
+        Set<String> issuedScopes = Set.copyOf(tokenScopes);
 
-        if (client != null)
-        {
-            SecurityContextHolder.getContext().setAuthentication(new UserToken(client.getClientId(), client.getScopes()));
-            filterChain.doFilter(request, response);
-            return;
+        if (TokenPolicy.USER.equals(principalType)) {
+            User user = userRepository.findByIdWithClient(subject).orElse(null);
+            if (user != null) {
+                Set<String> scopes = TokenPolicy.issuedScopes(TokenPolicy.userScopes(user.getClient().getUserScopes()), issuedScopes);
+                SecurityContextHolder.getContext().setAuthentication(new UserToken(user.getId(), scopes));
+                filterChain.doFilter(request, response);
+                return;
+            }
+        }
+        else if (TokenPolicy.CLIENT.equals(principalType)) {
+            Client client = clientRepository.findById(subject).orElse(null);
+            if (client != null) {
+                Set<String> scopes = TokenPolicy.issuedScopes(client.getClientScopes(), issuedScopes);
+                SecurityContextHolder.getContext().setAuthentication(new ClientToken(client.getClientId(), scopes));
+                filterChain.doFilter(request, response);
+                return;
+            }
         }
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-        response.getWriter().write("Id not found");
+        response.getWriter().write("Invalid token principal");
 
     }
 

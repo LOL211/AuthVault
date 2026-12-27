@@ -26,7 +26,7 @@ public class RegisterService
         Client client = clientRepository.findById(UUID.fromString(clientToken.getName()))
                 .orElseThrow(()->new IllegalArgumentException("Client not found"));
 
-        userRepository.findByEmail(userRegisterRequest.email())
+        userRepository.findByClientAndEmail(client, userRegisterRequest.email())
                 .ifPresent(user -> {throw new IllegalArgumentException("User "+user.getEmail()+" already exists");});
 
         User u = User.builder()

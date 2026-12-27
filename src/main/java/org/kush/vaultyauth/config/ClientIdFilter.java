@@ -41,7 +41,7 @@ public class ClientIdFilter extends OncePerRequestFilter
         }
 
 
-        ClientDto clientDto = new ClientDto(client.getClientId(), client.getScopes(), client.getClientName());
+        ClientDto clientDto = new ClientDto(client.getClientId(), client.getClientName());
         SecurityContextHolder.getContext().setAuthentication(new ClientIdToken(clientDto));
         filterChain.doFilter(request, response);
     }
