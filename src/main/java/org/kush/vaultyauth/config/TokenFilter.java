@@ -7,10 +7,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.kush.vaultyauth.database.model.Client;
+import org.kush.vaultyauth.database.model.ClientGrantType;
 import org.kush.vaultyauth.database.model.User;
 import org.kush.vaultyauth.database.repository.ClientRepository;
 import org.kush.vaultyauth.database.repository.UserRepository;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -33,14 +36,21 @@ public class TokenFilter extends OncePerRequestFilter
     {
         String token = request.getHeader("Authorization");
 
-        if (StringUtils.isBlank(token)) {
+        if (StringUtils.isBlank(token) || !token.startsWith("Bearer ") || token.length() == 7) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write("Token is empty");
+            response.getWriter().write("Bearer token is missing");
             return;
         }
-        var jwtDecoder = NimbusJwtDecoder.withPublicKey(publicKey).build();
+        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withPublicKey(publicKey).build();
 
-        var decodedToken = jwtDecoder.decode(token.split("Bearer ")[1]);
+        Jwt decodedToken;
+        try {
+            decodedToken = jwtDecoder.decode(token.substring(7));
+        } catch (JwtException ex) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.getWriter().write("Failed to decode token");
+            return;
+        }
 
         if (decodedToken == null || decodedToken.getExpiresAt() == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -63,21 +73,36 @@ public class TokenFilter extends OncePerRequestFilter
             return;
         }
 
-        UUID subject = UUID.fromString(decodedToken.getSubject());
+        UUID subject;
+        UUID clientId;
+        try {
+            subject = UUID.fromString(decodedToken.getSubject());
+            clientId = UUID.fromString(request.getHeader("client_id"));
+        } catch (IllegalArgumentException | NullPointerException ex) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.getWriter().write("Invalid token principal");
+            return;
+        }
         Set<String> issuedScopes = Set.copyOf(tokenScopes);
+        Client client = clientRepository.findById(clientId).orElse(null);
+        List<String> audiences = decodedToken.getAudience();
+        if (client == null || audiences == null || !audiences.contains(client.getApp().getAudience())) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.getWriter().write("Invalid token audience or client");
+            return;
+        }
 
-        if (TokenPolicy.USER.equals(principalType)) {
-            User user = userRepository.findByIdWithClient(subject).orElse(null);
-            if (user != null) {
-                Set<String> scopes = TokenPolicy.issuedScopes(TokenPolicy.userScopes(user.getClient().getUserScopes()), issuedScopes);
+        if (TokenPolicy.USER.equals(principalType) && client.getGrantType() == ClientGrantType.PASSWORD) {
+            User user = userRepository.findByIdWithApp(subject).orElse(null);
+            if (user != null && user.getApp().getId().equals(client.getApp().getId())) {
+                Set<String> scopes = TokenPolicy.issuedScopes(TokenPolicy.userScopes(client.getUserScopes()), issuedScopes);
                 SecurityContextHolder.getContext().setAuthentication(new UserToken(user.getId(), scopes));
                 filterChain.doFilter(request, response);
                 return;
             }
         }
-        else if (TokenPolicy.CLIENT.equals(principalType)) {
-            Client client = clientRepository.findById(subject).orElse(null);
-            if (client != null) {
+        else if (TokenPolicy.CLIENT.equals(principalType) && client.getGrantType() == ClientGrantType.CLIENT_CREDENTIALS) {
+            if (subject.equals(client.getClientId())) {
                 Set<String> scopes = TokenPolicy.issuedScopes(client.getClientScopes(), issuedScopes);
                 SecurityContextHolder.getContext().setAuthentication(new ClientToken(client.getClientId(), scopes));
                 filterChain.doFilter(request, response);

@@ -34,8 +34,8 @@ public class UserController {
 
     @PostMapping
     @PreAuthorize("authentication instanceof T(org.kush.vaultyauth.config.ClientToken) and hasAuthority('userinfo')")
-    public ResponseEntity<Map<UUID, String>> searchUsers(@RequestBody List<UUID> userIds)
+    public ResponseEntity<Map<UUID, String>> searchUsers(@RequestBody List<UUID> userIds, Authentication authentication)
     {
-        return ResponseEntity.ok(userService.getUsers(userIds));
+        return ResponseEntity.ok(userService.getUsers(userIds, (UUID) authentication.getPrincipal()));
     }
 }
