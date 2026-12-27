@@ -113,6 +113,10 @@ class AuthorizationFlowIntegrationTests extends LocalTestSupport {
         var apiRequest = HttpRequest.newBuilder(URI.create(base() + "/api/user"))
                 .header("Authorization", "Bearer " + accessToken).GET().build();
         assertEquals(403, browser.send(apiRequest, HttpResponse.BodyHandlers.ofString()).statusCode());
+        var bulkRequest = HttpRequest.newBuilder(URI.create(base() + "/api/user"))
+                .header("Authorization", "Bearer " + accessToken).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("[\"" + userA + "\"]")).build();
+        assertEquals(403, browser.send(bulkRequest, HttpResponse.BodyHandlers.ofString()).statusCode());
     }
 
     @Test

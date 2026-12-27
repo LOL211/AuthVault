@@ -33,9 +33,9 @@ public class UserController {
     }
 
     @PostMapping
-    @PreAuthorize("denyAll()")
+    @PreAuthorize("hasAuthority('SCOPE_userinfo')")
     public ResponseEntity<Map<UUID, String>> searchUsers(@RequestBody List<UUID> userIds, JwtAuthenticationToken authentication)
     {
-        return ResponseEntity.ok(userService.getUsers(UUID.fromString(authentication.getToken().getClaimAsString("app_id")), userIds));
+        return ResponseEntity.ok(userService.getUsersForClient(authentication.getToken().getSubject(), userIds));
     }
 }
