@@ -5,6 +5,5 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                       http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
     <include file="12-2026-applications-users.xml" relativeToChangelogFile="true"/>
-    <include file="12-2026-legacy-clients.xml" relativeToChangelogFile="true"/>
     <include file="12-2026-authorization-server.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
