@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+    <changeSet id="create-applications-and-users" author="LOL211">
+        <createTable tableName="auth_app">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="pk_auth_app" nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="backend_audience" type="VARCHAR(255)"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="auth_app" columnNames="backend_audience" constraintName="uc_auth_app_audience"/>
+
+        <createTable tableName="users">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" primaryKeyName="pk_users" nullable="false"/>
+            </column>
+            <column name="username" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="email" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="password" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="app_id" type="UUID"><constraints nullable="false"/></column>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="users" baseColumnNames="app_id"
+                                 constraintName="fk_users_app" referencedTableName="auth_app"
+                                 referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="users" columnNames="app_id, email" constraintName="uc_users_app_email"/>
+        <addUniqueConstraint tableName="users" columnNames="app_id, username" constraintName="uc_users_app_username"/>
+    </changeSet>
+</databaseChangeLog>
