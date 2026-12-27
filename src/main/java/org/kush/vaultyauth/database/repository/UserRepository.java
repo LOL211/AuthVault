@@ -23,6 +23,10 @@ public interface UserRepository extends JpaRepository<User, UUID>
 
     List<User> findByAppIdAndIdIn(UUID appId, Collection<UUID> userIds);
 
+    Optional<User> findByIdAndAppId(UUID userId, UUID appId);
+
+    boolean existsByIdAndAppId(UUID userId, UUID appId);
+
     @Query("select u from User u join fetch u.app where u.id = :userId")
     Optional<User> findByIdWithApp(@Param("userId") UUID userId);
 }

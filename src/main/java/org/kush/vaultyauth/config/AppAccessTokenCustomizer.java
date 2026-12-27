@@ -7,6 +7,7 @@ import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.util.Assert;
@@ -34,7 +35,27 @@ public class AppAccessTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodi
             return;
         }
         if (AuthorizationGrantType.CLIENT_CREDENTIALS.equals(context.getAuthorizationGrantType())) {
-            context.getClaims().audience(List.of(apiAudience));
+            var client = context.getRegisteredClient();
+            if (!(context.getPrincipal() instanceof OAuth2ClientAuthenticationToken principal)
+                    || !principal.isAuthenticated() || principal.getRegisteredClient() == null
+                    || !client.getId().equals(principal.getRegisteredClient().getId())
+                    || principal.getClientAuthenticationMethod() == null
+                    || ClientAuthenticationMethod.NONE.equals(principal.getClientAuthenticationMethod())
+                    || client.getClientAuthenticationMethods().contains(ClientAuthenticationMethod.NONE)
+                    || !client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                    || client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.AUTHORIZATION_CODE)) {
+                throw invalidGrant();
+            }
+            if (context.getAuthorizedScopes().contains("user.read")) {
+                throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_SCOPE);
+            }
+            var app = clientApps.findByRegisteredClientId(client.getId())
+                    .orElseThrow(AppAccessTokenCustomizer::invalidGrant);
+            context.getClaims().subject(client.getClientId())
+                    .claim("client_id", client.getClientId())
+                    .claim("principal_type", "client")
+                    .claim("app_id", app.appId().toString())
+                    .audience(List.of(apiAudience));
             return;
         }
 
@@ -72,6 +93,8 @@ public class AppAccessTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodi
             throw invalidGrant();
         }
         context.getClaims().subject(userId.toString())
+                .claim("client_id", client.getClientId())
+                .claim("principal_type", "user")
                 .claim("app_id", app.getId().toString())
                 .audience(List.of(apiAudience, app.getBackendAudience()));
     }

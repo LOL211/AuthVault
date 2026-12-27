@@ -26,8 +26,8 @@ public class UserService {
         return resultMap;
     }
 
-    public User getUser(UUID userId)
+    public User getUser(UUID userId, UUID appId)
     {
-        return userRepository.findById(userId).orElse(null);
+        return userRepository.findByIdAndAppId(userId, appId).orElse(null);
     }
 }
