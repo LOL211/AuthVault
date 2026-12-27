@@ -6,3 +6,5 @@ spring:
     password: test
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
+authvault:
+  issuer: http://localhost:8080
