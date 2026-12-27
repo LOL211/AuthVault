@@ -16,10 +16,10 @@ public class UserService {
 
     private final UserRepository userRepository;
 
-    public Map<UUID, String> getUsers(List<UUID> userIds)
+    public Map<UUID, String> getUsers(UUID clientId, List<UUID> userIds)
     {
         Map<UUID, String> resultMap = new HashMap<>();
-        userRepository.findAllById(userIds).forEach(user -> {
+        userRepository.findByClientClientIdAndIdIn(clientId, userIds).forEach(user -> {
             resultMap.put(user.getId(), user.getUsername());
         });
 
