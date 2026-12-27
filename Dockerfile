@@ -1,4 +1,4 @@
-FROM openjdk:25-jdk
+FROM eclipse-temurin:27-jre
 LABEL authors="kbanb"
 #RUN addgroup -S spring && adduser -S spring -G spring
 #USER spring:spring

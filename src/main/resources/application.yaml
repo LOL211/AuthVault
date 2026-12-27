@@ -6,12 +6,15 @@ spring:
     database: postgresql
     show-sql: false
   liquibase:
-    change-log: classpath:/db/changelog/**.xml
+    change-log: classpath:/db/changelog/12-2026-master.xml
   datasource:
     url: ${DB_URL}
     password: ${DB_PASSWORD}
     username: ${DB_USERNAME}
     driver-class-name: org.postgresql.Driver
+authvault:
+  issuer: ${AUTHVAULT_ISSUER}
+  api-audience: auth.vault
 jwt:
   private.key: classpath:/private_key.pem
   public.key: classpath:/public.pub
