@@ -35,15 +35,15 @@ public class LoginService
     private final PasswordEncoder passwordEncoder;
     private final ClientRepository clientRepository;
 
-    public String generateToken(User user, String password) {
+    public String generateToken(User user, String password, Client client) {
 
-        if (!passwordEncoder.matches(password, user.getPassword()))
+        if (!user.getApp().getId().equals(client.getApp().getId()) || !passwordEncoder.matches(password, user.getPassword()))
         {
             throw new RuntimeException("Invalid password");
         }
 
         JwtClaimsSet claims = buildToken(user.getId().toString(), TokenPolicy.USER,
-                TokenPolicy.userScopes(user.getClient().getUserScopes()));
+                TokenPolicy.userScopes(client.getUserScopes()), client.getClientId());
 
         return jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
     }
@@ -83,7 +83,7 @@ public class LoginService
         {
             throw new OAuthException(OAuth2Errors.invalid_client);
         }
-        return buildToken(clientId, TokenPolicy.CLIENT, client.getClientScopes());
+        return buildToken(clientId, TokenPolicy.CLIENT, client.getClientScopes(), client.getClientId());
     }
 
     private JwtClaimsSet passwordFLow(Map<String, String> inputMap, String clientId) throws OAuthException {
@@ -103,7 +103,7 @@ public class LoginService
         Client client = clientRepository.findById(clientUuid)
                 .orElseThrow(() -> new OAuthException(OAuth2Errors.invalid_client));
 
-        User user = userRepository.findByClientAndEmail(client, userName)
+        User user = userRepository.findByAppAndEmail(client.getApp(), userName)
                 .orElseThrow(() -> new OAuthException(OAuth2Errors.invalid_client));
 
         if (!passwordEncoder.matches(password, user.getPassword()))
@@ -111,15 +111,16 @@ public class LoginService
             throw new OAuthException(OAuth2Errors.invalid_client);
         }
 
-        return buildToken(String.valueOf(user.getId()), TokenPolicy.USER, TokenPolicy.userScopes(user.getClient().getUserScopes()));
+        return buildToken(String.valueOf(user.getId()), TokenPolicy.USER, TokenPolicy.userScopes(client.getUserScopes()), client.getClientId());
     }
 
-    private JwtClaimsSet buildToken(String subject, String principalType, Set<String> scopes) {
+    private JwtClaimsSet buildToken(String subject, String principalType, Set<String> scopes, UUID clientId) {
         var now = Instant.now();
         return JwtClaimsSet.builder()
                 .issuer(appName)
                 .subject(subject)
                 .claim(TokenPolicy.PRINCIPAL_TYPE_CLAIM, principalType)
+                .claim("client_id", clientId.toString())
                 .claim("scope", scopes)
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(expiryInSeconds))

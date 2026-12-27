@@ -67,9 +67,17 @@ public class TokenFilter extends OncePerRequestFilter
         Set<String> issuedScopes = Set.copyOf(tokenScopes);
 
         if (TokenPolicy.USER.equals(principalType)) {
-            User user = userRepository.findByIdWithClient(subject).orElse(null);
-            if (user != null) {
-                Set<String> scopes = TokenPolicy.issuedScopes(TokenPolicy.userScopes(user.getClient().getUserScopes()), issuedScopes);
+            UUID clientId;
+            try {
+                clientId = UUID.fromString(decodedToken.getClaimAsString("client_id"));
+            } catch (IllegalArgumentException | NullPointerException ex) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                return;
+            }
+            User user = userRepository.findByIdWithApp(subject).orElse(null);
+            Client client = clientRepository.findById(clientId).orElse(null);
+            if (user != null && client != null && user.getApp().getId().equals(client.getApp().getId())) {
+                Set<String> scopes = TokenPolicy.issuedScopes(TokenPolicy.userScopes(client.getUserScopes()), issuedScopes);
                 SecurityContextHolder.getContext().setAuthentication(new UserToken(user.getId(), scopes));
                 filterChain.doFilter(request, response);
                 return;

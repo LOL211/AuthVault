@@ -1,6 +1,6 @@
 package org.kush.vaultyauth.database.repository;
 
-import org.kush.vaultyauth.database.model.Client;
+import org.kush.vaultyauth.database.model.AuthApp;
 import org.kush.vaultyauth.database.model.User;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,11 +16,11 @@ import java.util.UUID;
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID>
 {
-    @EntityGraph(attributePaths = "client")
-    Optional<User> findByClientAndEmail(Client client, String email);
+    @EntityGraph(attributePaths = "app")
+    Optional<User> findByAppAndEmail(AuthApp app, String email);
 
-    List<User> findByClientClientIdAndIdIn(UUID clientId, Collection<UUID> userIds);
+    List<User> findByAppIdAndIdIn(UUID appId, Collection<UUID> userIds);
 
-    @Query("select u from User u join fetch u.client where u.id = :userId")
-    Optional<User> findByIdWithClient(@Param("userId") UUID userId);
+    @Query("select u from User u join fetch u.app where u.id = :userId")
+    Optional<User> findByIdWithApp(@Param("userId") UUID userId);
 }

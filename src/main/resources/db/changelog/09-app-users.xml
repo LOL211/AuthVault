@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-5.0.xsd">
+    <!-- Fresh databases only: legacy client and user rows are not migrated. -->
+    <changeSet id="scope-users-to-application" author="authvault">
+        <addColumn tableName="client">
+            <column name="app_id" type="UUID"><constraints nullable="false"/></column>
+        </addColumn>
+        <addForeignKeyConstraint baseTableName="client" baseColumnNames="app_id"
+                                 constraintName="fk_client_app" referencedTableName="auth_app"
+                                 referencedColumnNames="id"/>
+        <dropForeignKeyConstraint baseTableName="users" constraintName="FK_USERS_ON_CLIENT"/>
+        <dropUniqueConstraint tableName="users" constraintName="uc_users_client_email"/>
+        <dropUniqueConstraint tableName="users" constraintName="uc_users_username"/>
+        <dropColumn tableName="users" columnName="client_id"/>
+        <addColumn tableName="users">
+            <column name="app_id" type="UUID"><constraints nullable="false"/></column>
+        </addColumn>
+        <addNotNullConstraint tableName="users" columnName="username" columnDataType="VARCHAR(255)"/>
+        <addNotNullConstraint tableName="users" columnName="password" columnDataType="VARCHAR(255)"/>
+        <addForeignKeyConstraint baseTableName="users" baseColumnNames="app_id"
+                                 constraintName="fk_users_app" referencedTableName="auth_app"
+                                 referencedColumnNames="id"/>
+        <addUniqueConstraint tableName="users" columnNames="app_id, email" constraintName="uc_users_app_email"/>
+        <addUniqueConstraint tableName="users" columnNames="app_id, username" constraintName="uc_users_app_username"/>
+    </changeSet>
+</databaseChangeLog>

@@ -26,17 +26,17 @@ public class RegisterService
         Client client = clientRepository.findById(UUID.fromString(clientToken.getName()))
                 .orElseThrow(()->new IllegalArgumentException("Client not found"));
 
-        userRepository.findByClientAndEmail(client, userRegisterRequest.email())
+        userRepository.findByAppAndEmail(client.getApp(), userRegisterRequest.email())
                 .ifPresent(user -> {throw new IllegalArgumentException("User "+user.getEmail()+" already exists");});
 
         User u = User.builder()
                 .username(userRegisterRequest.username())
                 .email(userRegisterRequest.email())
                 .password(passwordEncoder.encode(userRegisterRequest.password()))
-                .client(client)
+                .app(client.getApp())
                 .build();
 
         u = userRepository.save(u);
-        return loginService.generateToken(u,  userRegisterRequest.password());
+        return loginService.generateToken(u, userRegisterRequest.password(), client);
     }
 }
