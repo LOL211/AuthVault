@@ -4,4 +4,4 @@ Use JDK 27 and run `./gradlew test` (on Windows, `gradlew.bat test`). The Gradle
 
 Tests use the `test` profile, an isolated in-memory H2 database, and temporary generated RSA keys. No PostgreSQL server, configured client secrets, or local key files are needed.
 
-The token security tests cover JWT claims and validation, as well as authenticated introspection, scopes, app and audience isolation, expired tokens, and revoked tokens. They generate and persist JWTs directly because the OAuth authorization and token endpoints are not enabled yet. Full browser login, authorization-code, redirect URI, and PKCE verifier flows still need end-to-end coverage once those endpoints are available.
+The tests cover browser login, authorization code with PKCE, consent, client credentials, JWT claims and validation, authenticated introspection, app and audience isolation, conflicting browser transactions, expired tokens, and revoked tokens. Some token-state checks seed authorizations directly in H2; browser-flow checks use the real OAuth endpoints. The custom user API endpoints remain closed until their authorization rules are implemented.

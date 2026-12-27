@@ -21,5 +21,6 @@ This document records decisions for the migration in `SPRING_AUTHORIZATION_SERVE
 ## Browser and operational boundaries
 
 - App context is derived from a validated authorization transaction, not a login form field or unvalidated header. A session from another application cannot be silently reused: require a fresh app-bound sign-in. Concurrent conflicting login attempts must fail safely.
+- Authorization starts use GET with an exact registered redirect URI and S256 PKCE. The browser session allows one pending login transaction; conflicting requests receive HTTP 409. User-facing `userinfo` and OIDC `openid` scopes are rejected. Access tokens must use Spring's self-contained JWT format; opaque token registrations are rejected.
 - Use the existing RSA key pair, publish only public key material, and configure a stable issuer and key identifier. Private keys and deployment configuration stay outside version control.
 - Target Java 27, Spring Boot 4.2, and a Gradle version that supports Java 27. The migration assumes a fresh database and does not include compatibility migrations. Automated token and introspection checks use the isolated test profile; see `TESTING.md`.

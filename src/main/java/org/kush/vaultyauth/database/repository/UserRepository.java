@@ -19,6 +19,9 @@ public interface UserRepository extends JpaRepository<User, UUID>
     @EntityGraph(attributePaths = "app")
     Optional<User> findByAppAndEmail(AuthApp app, String email);
 
+    @EntityGraph(attributePaths = "app")
+    Optional<User> findByAppIdAndEmail(UUID appId, String email);
+
     boolean existsByAppAndUsername(AuthApp app, String username);
 
     List<User> findByAppIdAndIdIn(UUID appId, Collection<UUID> userIds);

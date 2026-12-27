@@ -7,6 +7,7 @@ import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.util.Assert;
@@ -40,6 +41,15 @@ public class AppAccessTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodi
             context.getClaims().claim("scope", new HashSet<>(context.getAuthorizedScopes()));
         }
         if (AuthorizationGrantType.CLIENT_CREDENTIALS.equals(context.getAuthorizationGrantType())) {
+            var client = context.getRegisteredClient();
+            if (!(context.getPrincipal() instanceof OAuth2ClientAuthenticationToken principal)
+                    || !principal.isAuthenticated() || principal.getClientAuthenticationMethod() == null
+                    || ClientAuthenticationMethod.NONE.equals(principal.getClientAuthenticationMethod())
+                    || client.getClientAuthenticationMethods().contains(ClientAuthenticationMethod.NONE)
+                    || client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.AUTHORIZATION_CODE)
+                    || clientApps.findByRegisteredClientId(client.getId()).isEmpty()) {
+                throw invalidGrant();
+            }
             context.getClaims().audience(new ArrayList<>(List.of(apiAudience)));
             return;
         }
@@ -59,7 +69,7 @@ public class AppAccessTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodi
                 || client.getAuthorizationGrantTypes().contains(AuthorizationGrantType.CLIENT_CREDENTIALS)) {
             throw invalidGrant();
         }
-        if (context.getAuthorizedScopes().contains("userinfo")) {
+        if (context.getAuthorizedScopes().contains("userinfo") || context.getAuthorizedScopes().contains("openid")) {
             throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_SCOPE);
         }
 

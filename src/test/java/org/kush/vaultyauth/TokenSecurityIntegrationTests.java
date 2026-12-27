@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContext;
@@ -136,7 +137,7 @@ class TokenSecurityIntegrationTests extends LocalTestSupport {
     void generatedClientCredentialsJwtIsForAuthVault() throws Exception {
         JwtGenerator generator = new JwtGenerator(encoder);
         generator.setJwtCustomizer(customizer);
-        var clientPrincipal = UsernamePasswordAuthenticationToken.authenticated(backendA.getClientId(), "", List.of());
+        var clientPrincipal = new OAuth2ClientAuthenticationToken(backendA, ClientAuthenticationMethod.CLIENT_SECRET_BASIC, "");
         Jwt jwt = generator.generate(DefaultOAuth2TokenContext.builder()
                 .registeredClient(backendA).principal(clientPrincipal).authorizationServerContext(serverContext())
                 .authorizedScopes(Set.of("userinfo")).tokenType(OAuth2TokenType.ACCESS_TOKEN)
