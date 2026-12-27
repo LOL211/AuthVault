@@ -12,6 +12,8 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -33,8 +35,12 @@ public class AppAccessTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodi
         if (!OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
             return;
         }
+        if (!context.getAuthorizedScopes().isEmpty()) {
+            // Spring's JDBC authorization store must be able to deserialize these claims.
+            context.getClaims().claim("scope", new HashSet<>(context.getAuthorizedScopes()));
+        }
         if (AuthorizationGrantType.CLIENT_CREDENTIALS.equals(context.getAuthorizationGrantType())) {
-            context.getClaims().audience(List.of(apiAudience));
+            context.getClaims().audience(new ArrayList<>(List.of(apiAudience)));
             return;
         }
 
@@ -73,7 +79,7 @@ public class AppAccessTokenCustomizer implements OAuth2TokenCustomizer<JwtEncodi
         }
         context.getClaims().subject(userId.toString())
                 .claim("app_id", app.getId().toString())
-                .audience(List.of(apiAudience, app.getBackendAudience()));
+                .audience(new ArrayList<>(List.of(apiAudience, app.getBackendAudience())));
     }
 
     private static OAuth2AuthenticationException invalidGrant() {

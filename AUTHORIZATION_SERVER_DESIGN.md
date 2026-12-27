@@ -22,4 +22,4 @@ This document records decisions for the migration in `SPRING_AUTHORIZATION_SERVE
 
 - App context is derived from a validated authorization transaction, not a login form field or unvalidated header. A session from another application cannot be silently reused: require a fresh app-bound sign-in. Concurrent conflicting login attempts must fail safely.
 - Use the existing RSA key pair, publish only public key material, and configure a stable issuer and key identifier. Private keys and deployment configuration stay outside version control.
-- Target Java 27, Spring Boot 4.2, and a Gradle version that supports Java 27. The migration assumes a fresh database and does not include compatibility migrations or automated tests.
+- Target Java 27, Spring Boot 4.2, and a Gradle version that supports Java 27. The migration assumes a fresh database and does not include compatibility migrations. Automated token and introspection checks use the isolated test profile; see `TESTING.md`.
