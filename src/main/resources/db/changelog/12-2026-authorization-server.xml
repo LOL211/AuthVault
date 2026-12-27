@@ -36,6 +36,9 @@
             <column name="registration_allowed" type="BOOLEAN" defaultValueBoolean="false">
                 <constraints nullable="false"/>
             </column>
+            <column name="introspection_allowed" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
         </createTable>
         <addForeignKeyConstraint baseTableName="oauth2_client_app" baseColumnNames="registered_client_id"
                                  constraintName="fk_oauth2_client_app_client" referencedTableName="oauth2_registered_client"

@@ -6,7 +6,7 @@ This document records decisions for the migration in `SPRING_AUTHORIZATION_SERVE
 
 - An application owns its users and can have separate public Flutter and confidential backend OAuth clients. Both clients are associated with the same application.
 - User email and username are each unique within an application. Login uses the application and email, and the token subject is the stable user UUID.
-- Client registrations, grants, redirects, scopes, secrets, application associations, and API audiences are database-backed. Manual SQL provisioning is outside this migration's scope.
+- Client registrations, grants, redirects, scopes, secrets, application associations, and backend API audiences are database-backed. Apps, users, and clients are provisioned manually against a fresh database.
 - Public clients use authorization code with PKCE and no client secret. Backend clients authenticate and use client credentials. Backend-only permissions, including `userinfo`, cannot be issued to user tokens.
 - User authorization is based on the client and granted scopes, not a separate per-user scope assignment. Backends use the user subject to apply per-user access restrictions.
 
@@ -15,7 +15,7 @@ This document records decisions for the migration in `SPRING_AUTHORIZATION_SERVE
 - Registration remains `POST /api/register`, with the public OAuth client ID in the existing `client_id` header. Only public clients explicitly allowed to register users may be used. The ID is not a credential. A successful registration returns HTTP 201 and a JSON user ID, not an access token; the app then starts browser-based login.
 - Spring owns `/oauth2/authorize`, `/oauth2/token`, token introspection, and JWKS. The custom `/api/token` endpoint and password grant are retired.
 - Flutter sends its user access token to its application's Spring backend. User tokens must carry audiences identifying both AuthVault's user API and the intended backend API, with the backend mapping configured per app rather than hard-coded. Each backend must validate its intended audience.
-- The backend authenticates to OAuth token introspection to check a user token and its scopes. Introspection must not reveal or validate tokens for a different application, and must enforce the intended backend audience. Client-credentials access tokens use `auth.vault` as their AuthVault API audience.
+- The backend authenticates to OAuth token introspection to check a user token and its scopes. Only confidential client-credentials clients explicitly marked `introspection_allowed` in `oauth2_client_app` may introspect. An active response requires the resource server, issuing client, and user to belong to the same app, and the token must contain that app's backend audience. Other tokens are reported inactive. Client-credentials access tokens use `auth.vault` as their AuthVault API audience; an app's backend audience must be distinct from it.
 - `GET /api/user` remains a user-token endpoint; `POST /api/user` remains a backend-token endpoint requiring `userinfo`. The bulk lookup is limited to the caller's application. AuthVault must also validate the intended audience of tokens it accepts.
 
 ## Browser and operational boundaries
