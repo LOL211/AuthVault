@@ -22,6 +22,21 @@
             <column name="scope" type="VARCHAR(255)"/>
         </createTable>
     </changeSet>
+    <changeSet id="client-user-scopes" author="kbanb">
+        <createTable tableName="client_user_scopes">
+            <column name="client_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="scope" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addPrimaryKey tableName="client_user_scopes" columnNames="client_id, scope"
+                       constraintName="pk_client_user_scopes"/>
+        <addForeignKeyConstraint baseColumnNames="client_id" baseTableName="client_user_scopes"
+                                 constraintName="fk_client_user_scopes_on_client" referencedColumnNames="client_id"
+                                 referencedTableName="client"/>
+    </changeSet>
     <changeSet id="1765120537632-3" author="kbanb">
         <createTable tableName="users">
             <column name="id" type="UUID">
@@ -54,22 +69,4 @@
                                  referencedTableName="client"/>
     </changeSet>
 
-    <changeSet id="1765117390626-9" author="kbanb">
-        <insert tableName="client">
-            <column name="client_id" value="a1c2049a-8850-4cbc-aae3-b4a3b0d7e078"/>
-            <column name="client_name" value="shareAppFlutter"/>
-        </insert>
-
-        <insert tableName="client_scopes">
-            <column name="client_id" value="a1c2049a-8850-4cbc-aae3-b4a3b0d7e078"/>
-            <column name="scope" value="api.share.app"/>
-        </insert>
-        <insert tableName="users">
-            <column name="id" value="013c8519-f04e-46d0-9c8c-9be9a8dae3a8"/>
-            <column name="username" value="test"/>
-            <column name="email" value="fakeEmail@yahoo.com"/>
-            <column name="password" value="$2a$10$2VlhPXPzNHtLQi5Ujdze7Og8YRpR7bbcM2dwVdbs0sXldj/RzVyte"/>
-            <column name="client_id" value="a1c2049a-8850-4cbc-aae3-b4a3b0d7e078"/>
-        </insert>
-    </changeSet>
 </databaseChangeLog>
