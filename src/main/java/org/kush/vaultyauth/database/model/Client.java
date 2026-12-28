@@ -14,6 +14,14 @@ public class Client
     @Id
     private UUID clientId;
 
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "app_id", nullable = false)
+    private AuthApp app;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ClientGrantType grantType;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "client_scopes", joinColumns = @JoinColumn(name = "client_id"))
     @Column(name = "scope")

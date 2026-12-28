@@ -5,9 +5,11 @@ import org.kush.vaultyauth.config.ClientIdToken;
 import org.kush.vaultyauth.controller.dto.UserRegisterRequest;
 import org.kush.vaultyauth.controller.token.LoginService;
 import org.kush.vaultyauth.database.model.Client;
+import org.kush.vaultyauth.database.model.ClientGrantType;
 import org.kush.vaultyauth.database.model.User;
 import org.kush.vaultyauth.database.repository.ClientRepository;
 import org.kush.vaultyauth.database.repository.UserRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -26,17 +28,21 @@ public class RegisterService
         Client client = clientRepository.findById(UUID.fromString(clientToken.getName()))
                 .orElseThrow(()->new IllegalArgumentException("Client not found"));
 
-        userRepository.findByClientAndEmail(client, userRegisterRequest.email())
+        if (client.getGrantType() != ClientGrantType.PASSWORD) {
+            throw new AccessDeniedException("Client cannot register users");
+        }
+
+        userRepository.findByAppAndEmail(client.getApp(), userRegisterRequest.email())
                 .ifPresent(user -> {throw new IllegalArgumentException("User "+user.getEmail()+" already exists");});
 
         User u = User.builder()
                 .username(userRegisterRequest.username())
                 .email(userRegisterRequest.email())
                 .password(passwordEncoder.encode(userRegisterRequest.password()))
-                .client(client)
+                .app(client.getApp())
                 .build();
 
         u = userRepository.save(u);
-        return loginService.generateToken(u,  userRegisterRequest.password());
+        return loginService.generateToken(u, client, userRegisterRequest.password());
     }
 }

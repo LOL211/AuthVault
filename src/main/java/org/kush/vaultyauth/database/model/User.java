@@ -9,7 +9,10 @@ import java.util.UUID;
 @Entity
 @Data
 @Builder
-@Table(name = "users", uniqueConstraints = @UniqueConstraint(name = "uc_users_client_email", columnNames = {"client_id", "email"}))
+@Table(name = "users", uniqueConstraints = {
+        @UniqueConstraint(name = "uc_users_app_email", columnNames = {"app_id", "email"}),
+        @UniqueConstraint(name = "uc_users_app_username", columnNames = {"app_id", "username"})
+})
 @NoArgsConstructor
 @AllArgsConstructor
 public class User
@@ -18,7 +21,7 @@ public class User
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(unique = true)
+    @Column
     @NotBlank
     private String username;
 
@@ -31,8 +34,8 @@ public class User
     @ToString.Exclude
     private String password;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "client_id", nullable = false)
-    private Client client;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "app_id", nullable = false)
+    private AuthApp app;
 
 }
