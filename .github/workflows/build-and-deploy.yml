@@ -51,7 +51,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: kushb/togo:latest
+          tags: kushb/authVault:latest
           build-args: |
             DB_URL=${{ secrets.DB_URL}}"
             DB_PASSWORD=${{ secrets.DB_PASSWORD}}}"
